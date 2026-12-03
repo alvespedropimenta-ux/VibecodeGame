@@ -9,11 +9,20 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
+    private Player _player;
+    private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
+    private KeyboardState _previousKeyboard;
+
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
+
+        _player = new Player
+        {
+            Position = new Vector2(100f, Tuning.FloorY - Player.Height)
+        };
     }
 
     protected override void Initialize()
@@ -27,6 +36,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
 
+        _pixel = new Texture2D(GraphicsDevice, 1, 1);
+        _pixel.SetData(new[] { Color.White });
+
         // TODO: use this.Content to load your game content here
     }
 
@@ -39,7 +51,29 @@ public class Game1 : Microsoft.Xna.Framework.Game
             Exit();
 #endif
 
-        // TODO: Add your update logic here
+        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        KeyboardState keyboard = Keyboard.GetState();
+
+        // Move left and right with the arrow keys (hold to keep moving).
+        _player.Velocity.X = 0f;
+        if (keyboard.IsKeyDown(Keys.Left))
+        {
+            _player.Velocity.X = -Tuning.MoveSpeed;
+        }
+        if (keyboard.IsKeyDown(Keys.Right))
+        {
+            _player.Velocity.X = Tuning.MoveSpeed;
+        }
+
+        // Jump with Space (tap, not hold).
+        bool spaceJustPressed = keyboard.IsKeyDown(Keys.Space) && !_previousKeyboard.IsKeyDown(Keys.Space);
+        if (spaceJustPressed)
+        {
+            _player.Jump();
+        }
+        _previousKeyboard = keyboard;
+
+        _player.Update(dt);
 
         base.Update(gameTime);
     }
@@ -48,7 +82,17 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
 
-        // TODO: Add your drawing code here
+        // Draw Pip as a 32 by 48 rectangle for now.
+        _spriteBatch.Begin();
+        _spriteBatch.Draw(
+            _pixel,
+            new Rectangle(
+                (int)_player.Position.X,
+                (int)_player.Position.Y,
+                Player.Width,
+                Player.Height),
+            Color.Orange);
+        _spriteBatch.End();
 
         base.Draw(gameTime);
     }
