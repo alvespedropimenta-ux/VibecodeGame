@@ -11,6 +11,9 @@ public static class Tuning
     public const float JumpSpeed = 588f;   // pixels per second, upwards
     public const float FloorY = 440f;      // pixels from the top of the screen
 
+    public const int MaxHealth = 3;
+    public const float InvulnerableTime = 1f; // seconds
+
     public const float PatrolSpeed = 60f;   // pixels per second
     public const int GuardWidth = 32;       // pixels
     public const int GuardHeight = 48;      // pixels

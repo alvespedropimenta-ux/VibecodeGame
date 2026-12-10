@@ -15,12 +15,19 @@ public class Player
     public Vector2 Position;
     public Vector2 Velocity;
     public bool IsGrounded { get; private set; }
+    public int Health { get; private set; }
+    public bool IsInvulnerable { get; private set; }
+    public Vector2 StartPosition { get; }
+
+    private float _invulnerableTimer;
 
     public Player()
     {
-        Position = new Vector2(0f, Tuning.FloorY - Height);
+        StartPosition = new Vector2(0f, Tuning.FloorY - Height);
+        Position = StartPosition;
         Velocity = Vector2.Zero;
         IsGrounded = true;
+        Health = Tuning.MaxHealth;
     }
 
     /// <summary>Jump only when on the ground.</summary>
@@ -35,6 +42,26 @@ public class Player
         IsGrounded = false;
     }
 
+    /// <summary>Take one hit; ignored while invulnerable. Death respawns at start.</summary>
+    public void TakeHit()
+    {
+        if (IsInvulnerable)
+        {
+            return;
+        }
+
+        Health--;
+
+        if (Health <= 0)
+        {
+            Position = StartPosition;
+            Health = Tuning.MaxHealth;
+        }
+
+        _invulnerableTimer = Tuning.InvulnerableTime;
+        IsInvulnerable = true;
+    }
+
     /// <summary>
     /// Advances the player one step. X and Y are moved separately so Pip can
     /// walk off the edge of a platform. One-way platforms are tested only when
@@ -45,6 +72,17 @@ public class Player
 
     public void Update(float dt, IEnumerable<Platform> platforms)
     {
+        // Count down the invulnerability timer.
+        if (_invulnerableTimer > 0f)
+        {
+            _invulnerableTimer -= dt;
+            if (_invulnerableTimer <= 0f)
+            {
+                _invulnerableTimer = 0f;
+                IsInvulnerable = false;
+            }
+        }
+
         Vector2 previousPosition = Position;
 
         // Horizontal movement.

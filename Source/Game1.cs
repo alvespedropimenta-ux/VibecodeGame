@@ -90,6 +90,17 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _player.Update(dt, _platforms);
         _guard.Update(dt, new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height));
 
+        // Guard contact hurts Pip (invulnerability throttles repeated hits).
+        var pipBounds = new Rectangle(
+            (int)_player.Position.X,
+            (int)_player.Position.Y,
+            Player.Width,
+            Player.Height);
+        if (pipBounds.Intersects(_guard.Bounds))
+        {
+            _player.TakeHit();
+        }
+
         base.Update(gameTime);
     }
 
@@ -97,8 +108,17 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
 
-        // Draw Pip as a 32 by 48 rectangle for now.
+        // Draw one small square per remaining heart.
+        // Draw Pip as a 32 by 48 rectangle; half transparent while invulnerable.
+        Color pipColor = _player.IsInvulnerable ? Color.Orange * 0.5f : Color.Orange;
         _spriteBatch.Begin();
+        for (int i = 0; i < _player.Health; i++)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                new Rectangle(10 + i * 12, 10, 8, 8),
+                Color.Red);
+        }
         foreach (var platform in _platforms)
         {
             _spriteBatch.Draw(
@@ -117,7 +137,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 (int)_player.Position.Y,
                 Player.Width,
                 Player.Height),
-            Color.Orange);
+            pipColor);
         _spriteBatch.End();
 
         base.Draw(gameTime);

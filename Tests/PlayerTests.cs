@@ -123,4 +123,47 @@ public class PlayerTests
             && player.Position.Y < platform.Bottom
             && player.Position.Y + Player.Height > platform.Top;
     }
+
+    [Fact]
+    public void First_Hit_Lowers_Health_To_2()
+    {
+        var player = new Player();
+        player.TakeHit();
+        Assert.Equal(2, player.Health);
+    }
+
+    [Fact]
+    public void Second_Hit_Straight_Away_Does_Nothing()
+    {
+        var player = new Player();
+        player.TakeHit();
+        player.TakeHit();
+        Assert.Equal(2, player.Health);
+    }
+
+    [Fact]
+    public void Hit_Works_Again_After_Invulnerability_Expires()
+    {
+        var player = new Player();
+        player.TakeHit();
+        Assert.Equal(2, player.Health);
+
+        player.Update(Tuning.InvulnerableTime + 0.1f);
+        player.TakeHit();
+        Assert.Equal(1, player.Health);
+    }
+
+    [Fact]
+    public void Hit_To_Zero_Respawns_At_Start_With_Full_Health()
+    {
+        var player = new Player();
+        player.TakeHit();
+        player.Update(Tuning.InvulnerableTime + 0.1f);
+        player.TakeHit();
+        player.Update(Tuning.InvulnerableTime + 0.1f);
+        player.TakeHit(); // 1 -> 0 -> respawn
+
+        Assert.Equal(Tuning.MaxHealth, player.Health);
+        Assert.Equal(player.StartPosition, player.Position);
+    }
 }
