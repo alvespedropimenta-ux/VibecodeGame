@@ -11,6 +11,10 @@ public static class Tuning
     public const float JumpSpeed = 588f;   // pixels per second, upwards
     public const float FloorY = 440f;      // pixels from the top of the screen
 
+    public const float PatrolSpeed = 60f;   // pixels per second
+    public const int GuardWidth = 32;       // pixels
+    public const int GuardHeight = 48;      // pixels
+
     public const int PlatformWidth = 128;   // pixels
     public const int PlatformHeight = 16;   // pixels
     public static readonly Vector2[] PlatformPositions =

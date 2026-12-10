@@ -12,6 +12,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     private Player _player;
     private Platform[] _platforms;
+    private Guard _guard;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
 
@@ -29,6 +30,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _platforms = Tuning.PlatformPositions
             .Select(p => new Platform(p))
             .ToArray();
+
+        // One guard patrols the ground from platform 1 to platform 3.
+        _guard = new Guard(new Rectangle(
+            (int)Tuning.PlatformPositions[0].X,
+            (int)Tuning.FloorY,
+            (int)(Tuning.PlatformPositions[2].X - Tuning.PlatformPositions[0].X),
+            Tuning.PlatformHeight));
     }
 
     protected override void Initialize()
@@ -80,6 +88,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _previousKeyboard = keyboard;
 
         _player.Update(dt, _platforms);
+        _guard.Update(dt);
 
         base.Update(gameTime);
     }
@@ -97,6 +106,10 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 platform.Bounds,
                 Color.Green);
         }
+        _spriteBatch.Draw(
+            _pixel,
+            _guard.Bounds,
+            Color.Teal);
         _spriteBatch.Draw(
             _pixel,
             new Rectangle(
