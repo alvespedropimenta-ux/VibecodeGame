@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
 namespace LanternHollow;
@@ -34,8 +35,18 @@ public class Player
         IsGrounded = false;
     }
 
-    public void Update(float dt)
+    /// <summary>
+    /// Advances the player one step. X and Y are moved separately so Pip can
+    /// walk off the edge of a platform. One-way platforms are tested only when
+    /// falling and the feet were above the platform top last frame, so Pip can
+    /// jump up through them but land on top of them.
+    /// </summary>
+    public void Update(float dt) => Update(dt, null);
+
+    public void Update(float dt, IEnumerable<Platform> platforms)
     {
+        Vector2 previousPosition = Position;
+
         // Horizontal movement.
         Position.X += Velocity.X * dt;
 
@@ -52,10 +63,31 @@ public class Player
             Position.Y = Tuning.FloorY - Height;
             Velocity.Y = 0f;
             IsGrounded = true;
+            return;
         }
-        else
+
+        IsGrounded = false;
+
+        // One-way platforms: land only when falling onto them.
+        foreach (var platform in platforms ?? System.Array.Empty<Platform>())
         {
-            IsGrounded = false;
+            if (Velocity.Y > 0f
+                && previousPosition.Y + Height <= platform.Top
+                && Overlaps(platform))
+            {
+                Position.Y = platform.Top - Height;
+                Velocity.Y = 0f;
+                IsGrounded = true;
+                break;
+            }
         }
+    }
+
+    private bool Overlaps(Platform platform)
+    {
+        return Position.X < platform.Right
+            && Position.X + Width > platform.Left
+            && Position.Y < platform.Bottom
+            && Position.Y + Height > platform.Top;
     }
 }

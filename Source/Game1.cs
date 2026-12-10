@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -10,6 +11,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private SpriteBatch _spriteBatch;
 
     private Player _player;
+    private Platform[] _platforms;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
 
@@ -23,6 +25,10 @@ public class Game1 : Microsoft.Xna.Framework.Game
         {
             Position = new Vector2(100f, Tuning.FloorY - Player.Height)
         };
+
+        _platforms = Tuning.PlatformPositions
+            .Select(p => new Platform(p))
+            .ToArray();
     }
 
     protected override void Initialize()
@@ -73,7 +79,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
         _previousKeyboard = keyboard;
 
-        _player.Update(dt);
+        _player.Update(dt, _platforms);
 
         base.Update(gameTime);
     }
@@ -84,6 +90,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // Draw Pip as a 32 by 48 rectangle for now.
         _spriteBatch.Begin();
+        foreach (var platform in _platforms)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                platform.Bounds,
+                Color.Green);
+        }
         _spriteBatch.Draw(
             _pixel,
             new Rectangle(
