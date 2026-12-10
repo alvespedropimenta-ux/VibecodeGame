@@ -88,7 +88,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _previousKeyboard = keyboard;
 
         _player.Update(dt, _platforms);
-        _guard.Update(dt);
+        _guard.Update(dt, new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height));
 
         base.Update(gameTime);
     }

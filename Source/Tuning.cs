@@ -14,6 +14,9 @@ public static class Tuning
     public const float PatrolSpeed = 60f;   // pixels per second
     public const int GuardWidth = 32;       // pixels
     public const int GuardHeight = 48;      // pixels
+    public const float SightRange = 220f;   // pixels
+    public const float ChaseSpeed = 110f;   // pixels per second
+    public const float ArriveDistance = 12f;// pixels
 
     public const int PlatformWidth = 128;   // pixels
     public const int PlatformHeight = 16;   // pixels
