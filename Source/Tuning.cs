@@ -44,4 +44,6 @@ public static class Tuning
     public const float AttackActiveTime = 0.12f; // seconds
     public const float AttackCooldown = 0.35f;  // seconds
     public const int AttackHeight = 48;         // pixels, matches player height
+
+    public const int GuardHealth = 3;           // hit points per guard
 }

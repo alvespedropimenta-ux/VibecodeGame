@@ -104,4 +104,97 @@ public class GuardTests
         Assert.True(guard.Bounds.Right <= walkArea.Right);
         Assert.Equal(walkArea.Right, guard.Bounds.Right);
     }
+
+    [Fact]
+    public void Guard_Requires_Three_Attacks_To_Die()
+    {
+        var walkArea = new Rectangle(100, 400, 200, 10);
+        var guard = new Guard(walkArea);
+
+        Assert.Equal(Tuning.GuardHealth, guard.Health);
+        Assert.True(guard.IsAlive);
+
+        // Swing 1.
+        guard.TakeHit();
+        guard.ClearSwingDamage();
+        Assert.Equal(2, guard.Health);
+        Assert.True(guard.IsAlive);
+
+        // Swing 2.
+        guard.TakeHit();
+        guard.ClearSwingDamage();
+        Assert.Equal(1, guard.Health);
+        Assert.True(guard.IsAlive);
+
+        // Swing 3 kills the guard.
+        guard.TakeHit();
+        Assert.Equal(0, guard.Health);
+        Assert.False(guard.IsAlive);
+    }
+
+    [Fact]
+    public void Guard_Damaged_Once_Per_Swing_Not_Per_Frame()
+    {
+        var walkArea = new Rectangle(100, 400, 200, 10);
+        var guard = new Guard(walkArea);
+
+        // Multiple hits within the same swing count as one.
+        guard.TakeHit();
+        guard.TakeHit();
+        guard.TakeHit();
+        Assert.Equal(Tuning.GuardHealth - 1, guard.Health);
+
+        // Once the swing is cleared, another hit applies.
+        guard.ClearSwingDamage();
+        guard.TakeHit();
+        Assert.Equal(Tuning.GuardHealth - 2, guard.Health);
+    }
+
+    [Fact]
+    public void Guard_After_Death_Ignores_Further_Hits()
+    {
+        var walkArea = new Rectangle(100, 400, 200, 10);
+        var guard = new Guard(walkArea);
+
+        guard.TakeHit();
+        guard.ClearSwingDamage();
+        guard.TakeHit();
+        guard.ClearSwingDamage();
+        guard.TakeHit(); // kills
+
+        Assert.False(guard.IsAlive);
+        Assert.Equal(0, guard.Health);
+
+        // Further hits do nothing.
+        guard.ClearSwingDamage();
+        guard.TakeHit();
+        guard.TakeHit();
+        Assert.False(guard.IsAlive);
+        Assert.Equal(0, guard.Health);
+    }
+
+    [Fact]
+    public void Guard_Dead_Stops_Patrolling()
+    {
+        var walkArea = new Rectangle(100, 400, 200, 10);
+        var guard = new Guard(walkArea);
+        var playerFeet = new Vector2(1000f, 400f);
+        float dt = 1f / 60f;
+
+        // Kill the guard with 3 separate swings.
+        guard.TakeHit(); guard.ClearSwingDamage();
+        guard.TakeHit(); guard.ClearSwingDamage();
+        guard.TakeHit();
+
+        float positionXBefore = guard.Position.X;
+
+        // Drive for many frames; a dead guard does not move.
+        for (int i = 0; i < 600; i++)
+        {
+            guard.Update(dt, playerFeet);
+        }
+
+        Assert.False(guard.IsAlive);
+        Assert.Equal(positionXBefore, guard.Position.X);
+    }
 }

@@ -12,12 +12,20 @@ public class Guard
     public int Facing { get; private set; } = 1;
     public Rectangle Bounds { get; private set; }
 
+    /// <summary>Remaining hit points.</summary>
+    public int Health { get; private set; }
+
+    /// <summary>False once the guard has been killed; it is then removed from gameplay.</summary>
+    public bool IsAlive { get; private set; } = true;
+
     private readonly Rectangle _walkArea;
+    private bool _damagedThisSwing; // prevents one swing damaging a guard more than once
 
     public Guard(Rectangle walkArea)
     {
         _walkArea = walkArea;
         Facing = 1;
+        Health = Tuning.GuardHealth;
 
         // Centre X on the walk area, feet on the top edge.
         Position = new Vector2(
@@ -27,8 +35,43 @@ public class Guard
         UpdateBounds();
     }
 
+    /// <summary>
+    /// Apply one point of damage. Ignored when dead or when already damaged
+    /// during the current swing.
+    /// </summary>
+    public void TakeHit()
+    {
+        if (!IsAlive || _damagedThisSwing)
+        {
+            return;
+        }
+
+        _damagedThisSwing = true;
+        Health--;
+
+        if (Health <= 0)
+        {
+            IsAlive = false;
+        }
+    }
+
+    /// <summary>
+    /// Call at the start of each player swing so a guard can be hit once per
+    /// swing instead of once per active window.
+    /// </summary>
+    public void ClearSwingDamage()
+    {
+        _damagedThisSwing = false;
+    }
+
     public void Update(float dt, Vector2 playerFeet)
     {
+        if (!IsAlive)
+        {
+            // Dead guards are removed from gameplay: no patrol, no chase.
+            return;
+        }
+
         float distanceX = playerFeet.X - Position.X;
         float absDistanceX = Math.Abs(distanceX);
 

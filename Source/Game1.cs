@@ -16,6 +16,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Camera2D _camera;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
+    private bool _wasAttacking; // tracks the start of a new sword swing
 
     public Game1()
     {
@@ -107,7 +108,18 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _previousKeyboard = keyboard;
 
         _player.Update(dt, _platforms);
-        _guard.Update(dt, new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height));
+
+        // Start of a new swing: each guard can be hit once during this swing.
+        if (_player.IsAttacking && !_wasAttacking)
+        {
+            _guard.ClearSwingDamage();
+        }
+        _wasAttacking = _player.IsAttacking;
+
+        if (_guard.IsAlive)
+        {
+            _guard.Update(dt, new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height));
+        }
 
         // Guard contact hurts Pip (invulnerability throttles repeated hits).
         var pipBounds = new Rectangle(
@@ -115,16 +127,16 @@ public class Game1 : Microsoft.Xna.Framework.Game
             (int)_player.Position.Y,
             Player.Width,
             Player.Height);
-        if (pipBounds.Intersects(_guard.Bounds))
+        if (_guard.IsAlive && pipBounds.Intersects(_guard.Bounds))
         {
             _player.TakeHit();
         }
 
         // Sword hit vs guard: geometric detection only, independent of enemy
-        // health. No health modification here.
-        if (_player.IsAttacking && _player.AttackBounds.Intersects(_guard.Bounds))
+        // health. No health modification here beyond what TakeHit does.
+        if (_guard.IsAlive && _player.IsAttacking && _player.AttackBounds.Intersects(_guard.Bounds))
         {
-            // Hit registered.
+            _guard.TakeHit();
         }
 
         // Camera follows the player centre.
@@ -153,10 +165,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 platform.Bounds,
                 Color.Green);
         }
-        _spriteBatch.Draw(
-            _pixel,
-            _guard.Bounds,
-            Color.Teal);
+        if (_guard.IsAlive)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                _guard.Bounds,
+                Color.Teal);
+        }
         _spriteBatch.Draw(
             _pixel,
             new Rectangle(
