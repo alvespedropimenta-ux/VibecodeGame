@@ -19,7 +19,18 @@ public class Player
     public bool IsInvulnerable { get; private set; }
     public Vector2 StartPosition { get; }
 
+    /// <summary>Current facing direction: 1 = right, -1 = left.</summary>
+    public int Facing { get; private set; } = 1;
+
+    /// <summary>True while the sword attack hitbox is active.</summary>
+    public bool IsAttacking { get; private set; }
+
+    /// <summary>World-space sword hitbox; Rectangle.Empty when not attacking.</summary>
+    public Rectangle AttackBounds { get; private set; }
+
     private float _invulnerableTimer;
+    private float _attackTimer;      // seconds remaining in the active window
+    private float _attackCooldownTimer; // seconds remaining before the next attack
 
     public Player()
     {
@@ -63,6 +74,41 @@ public class Player
     }
 
     /// <summary>
+    /// Start a sword attack in the current facing direction. One attack per
+    /// press: returns without effect while an attack is active or on cooldown.
+    /// Works while standing or jumping.
+    /// </summary>
+    public void Attack()
+    {
+        if (IsAttacking || _attackCooldownTimer > 0f)
+        {
+            return;
+        }
+
+        IsAttacking = true;
+        _attackTimer = Tuning.AttackActiveTime;
+        _attackCooldownTimer = Tuning.AttackCooldown;
+
+        // Build the world-space hitbox extending AttackRange px from the front
+        // edge of the player, spanning the full player height.
+        int hitboxX;
+        if (Facing > 0)
+        {
+            hitboxX = (int)(Position.X + Width);
+        }
+        else
+        {
+            hitboxX = (int)(Position.X - Tuning.AttackRange);
+        }
+
+        AttackBounds = new Rectangle(
+            hitboxX,
+            (int)Position.Y,
+            (int)Tuning.AttackRange,
+            Tuning.AttackHeight);
+    }
+
+    /// <summary>
     /// Advances the player one step. X and Y are moved separately so Pip can
     /// walk off the edge of a platform. One-way platforms are tested only when
     /// falling and the feet were above the platform top last frame, so Pip can
@@ -80,6 +126,38 @@ public class Player
             {
                 _invulnerableTimer = 0f;
                 IsInvulnerable = false;
+            }
+        }
+
+        // Track facing direction from horizontal movement so the player can
+        // attack while standing still or jumping, facing the last direction
+        // they moved.
+        if (Velocity.X > 0f)
+        {
+            Facing = 1;
+        }
+        else if (Velocity.X < 0f)
+        {
+            Facing = -1;
+        }
+
+        // Count down the attack active window and cooldown.
+        if (_attackTimer > 0f)
+        {
+            _attackTimer -= dt;
+            if (_attackTimer <= 0f)
+            {
+                _attackTimer = 0f;
+                IsAttacking = false;
+                AttackBounds = Rectangle.Empty;
+            }
+        }
+        if (_attackCooldownTimer > 0f)
+        {
+            _attackCooldownTimer -= dt;
+            if (_attackCooldownTimer < 0f)
+            {
+                _attackCooldownTimer = 0f;
             }
         }
 

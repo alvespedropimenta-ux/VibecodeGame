@@ -97,6 +97,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
         {
             _player.Jump();
         }
+
+        // Attack with J (tap, not hold). One attack per key press.
+        bool jJustPressed = keyboard.IsKeyDown(Keys.J) && !_previousKeyboard.IsKeyDown(Keys.J);
+        if (jJustPressed)
+        {
+            _player.Attack();
+        }
         _previousKeyboard = keyboard;
 
         _player.Update(dt, _platforms);
@@ -111,6 +118,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
         if (pipBounds.Intersects(_guard.Bounds))
         {
             _player.TakeHit();
+        }
+
+        // Sword hit vs guard: geometric detection only, independent of enemy
+        // health. No health modification here.
+        if (_player.IsAttacking && _player.AttackBounds.Intersects(_guard.Bounds))
+        {
+            // Hit registered.
         }
 
         // Camera follows the player centre.

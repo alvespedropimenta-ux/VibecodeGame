@@ -38,4 +38,10 @@ public static class Tuning
 
     // Level bounds in world coordinates (Y points down). FloorY is the bottom edge.
     public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400, 440);
+
+    // Sword attack tuning.
+    public const float AttackRange = 48f;       // pixels
+    public const float AttackActiveTime = 0.12f; // seconds
+    public const float AttackCooldown = 0.35f;  // seconds
+    public const int AttackHeight = 48;         // pixels, matches player height
 }
