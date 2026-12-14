@@ -29,4 +29,13 @@ public static class Tuning
         new Vector2(520f, 290f),
         new Vector2(740f, 360f),
     };
+
+    // Camera tuning.
+    public const float CameraFollowSpeed = 5f;        // per second, smooth follow rate
+    public const float CameraHorizontalAimX = 0.4f;   // target sits at 40% of screen width
+    public const float CameraVerticalAimY = 0.5f;     // target centred vertically on screen
+    public const float CameraVerticalDeadZone = 40f;  // pixels of vertical slack
+
+    // Level bounds in world coordinates (Y points down). FloorY is the bottom edge.
+    public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400, 440);
 }

@@ -13,6 +13,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Player _player;
     private Platform[] _platforms;
     private Guard _guard;
+    private Camera2D _camera;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
 
@@ -21,6 +22,10 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
+
+        _graphics.PreferredBackBufferWidth = 1280;
+        _graphics.PreferredBackBufferHeight = 720;
+        _graphics.ApplyChanges();
 
         _player = new Player
         {
@@ -41,7 +46,14 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     protected override void Initialize()
     {
-        // TODO: Add your initialization logic here
+        _camera = new Camera2D(
+            GraphicsDevice.PresentationParameters.BackBufferWidth,
+            GraphicsDevice.PresentationParameters.BackBufferHeight,
+            Tuning.CameraFollowSpeed,
+            Tuning.CameraHorizontalAimX,
+            Tuning.CameraVerticalAimY,
+            Tuning.CameraVerticalDeadZone,
+            Tuning.LevelBounds);
 
         base.Initialize();
     }
@@ -101,6 +113,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.TakeHit();
         }
 
+        // Camera follows the player centre.
+        _camera.SetTarget(new Vector2(
+            _player.Position.X + Player.Width / 2f,
+            _player.Position.Y + Player.Height / 2f));
+        _camera.Update(dt);
+
         base.Update(gameTime);
     }
 
@@ -111,14 +129,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // Draw one small square per remaining heart.
         // Draw Pip as a 32 by 48 rectangle; half transparent while invulnerable.
         Color pipColor = _player.IsInvulnerable ? Color.Orange * 0.5f : Color.Orange;
-        _spriteBatch.Begin();
-        for (int i = 0; i < _player.Health; i++)
-        {
-            _spriteBatch.Draw(
-                _pixel,
-                new Rectangle(10 + i * 12, 10, 8, 8),
-                Color.Red);
-        }
+
+        // World entities in world coordinates, transformed by the camera.
+        _spriteBatch.Begin(transformMatrix: _camera.GetViewMatrix());
         foreach (var platform in _platforms)
         {
             _spriteBatch.Draw(
@@ -138,6 +151,17 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 Player.Width,
                 Player.Height),
             pipColor);
+        _spriteBatch.End();
+
+        // HUD in screen coordinates (not affected by the camera).
+        _spriteBatch.Begin();
+        for (int i = 0; i < _player.Health; i++)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                new Rectangle(10 + i * 12, 10, 8, 8),
+                Color.Red);
+        }
         _spriteBatch.End();
 
         base.Draw(gameTime);
