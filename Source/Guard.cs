@@ -18,14 +18,19 @@ public class Guard
     /// <summary>False once the guard has been killed; it is then removed from gameplay.</summary>
     public bool IsAlive { get; private set; } = true;
 
+    /// <summary>The heart dropped on death, or null if none was rolled.</summary>
+    public Heart Heart { get; private set; }
+
     private readonly Rectangle _walkArea;
+    private readonly Func<double> _roll;
     private bool _damagedThisSwing; // prevents one swing damaging a guard more than once
 
-    public Guard(Rectangle walkArea)
+    public Guard(Rectangle walkArea, Func<double> rollOverride = null)
     {
         _walkArea = walkArea;
         Facing = 1;
         Health = Tuning.GuardHealth;
+        _roll = rollOverride ?? (() => new Random().NextDouble());
 
         // Centre X on the walk area, feet on the top edge.
         Position = new Vector2(
@@ -37,7 +42,7 @@ public class Guard
 
     /// <summary>
     /// Apply one point of damage. Ignored when dead or when already damaged
-    /// during the current swing.
+    /// during the current swing. Rolls exactly once for a heart drop at death.
     /// </summary>
     public void TakeHit()
     {
@@ -52,7 +57,26 @@ public class Guard
         if (Health <= 0)
         {
             IsAlive = false;
+
+            // Roll once per death. A heart spawns at the death position, with
+            // its bottom resting on the guard's feet so it sits on the floor
+            // rather than spawning below it.
+            if (_roll() < Tuning.HeartDropChance)
+            {
+                Heart = new Heart(new Vector2(Position.X, Position.Y - Tuning.HeartHeight));
+            }
         }
+    }
+
+    /// <summary>
+    /// Claim the dropped heart, returning null if none was dropped or it was
+    /// already claimed. Can only return a heart once, preventing duplicate drops.
+    /// </summary>
+    public Heart ClaimHeart()
+    {
+        var heart = Heart;
+        Heart = null;
+        return heart;
     }
 
     /// <summary>
