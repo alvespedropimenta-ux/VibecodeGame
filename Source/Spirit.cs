@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
 namespace LanternHollow;
@@ -6,7 +7,8 @@ namespace LanternHollow;
 /// <summary>
 /// A stationary spirit enemy that stays in a fixed position in the sky.
 /// It does not patrol or chase. One sword hit defeats it and it may drop
-/// a heart using the shared 40% heart-drop system.
+/// a heart using the shared 40% heart-drop system. Every 2 seconds it fires
+/// four projectiles simultaneously: up, down, left and right.
 /// </summary>
 public class Spirit
 {
@@ -22,8 +24,14 @@ public class Spirit
     /// <summary>The heart dropped on death, or null if none was rolled.</summary>
     public Heart Heart { get; private set; }
 
+    /// <summary>The projectiles this spirit has fired and not yet removed.</summary>
+    public IReadOnlyList<Projectile> Projectiles => _projectiles;
+
     private readonly Func<double> _roll;
     private bool _damagedThisSwing; // prevents one swing damaging a spirit more than once
+
+    private readonly List<Projectile> _projectiles = new();
+    private float _volleyTimer; // seconds until the next four-direction volley
 
     public Spirit(Vector2 position, Func<double> rollOverride = null)
     {
@@ -32,6 +40,7 @@ public class Spirit
 
         // Position is the bottom centre of the spirit; the same convention Guard uses.
         Position = position;
+        _volleyTimer = Tuning.ProjectileVolleyInterval; // first volley after 2 seconds
         UpdateBounds();
     }
 
@@ -84,16 +93,61 @@ public class Spirit
 
     /// <summary>
     /// Advances the spirit one step. Spirits are stationary: this only
-    /// refreshes Bounds. Dead spirits do nothing.
+    /// refreshes Bounds. Volley firing stops when the spirit dies, but its
+    /// existing projectiles continue to fly and are purged as they expire or
+    /// leave the level bounds.
+    /// Every <see cref="Tuning.ProjectileVolleyInterval"/> seconds the spirit
+    /// fires four projectiles simultaneously: up, down, left and right.
     /// </summary>
     public void Update(float dt)
     {
-        if (!IsAlive)
+        // Volley firing only while the spirit is alive.
+        if (IsAlive)
         {
-            return;
+            UpdateBounds();
+
+            _volleyTimer -= dt;
+            while (_volleyTimer <= 0f)
+            {
+                FireVolley();
+                _volleyTimer += Tuning.ProjectileVolleyInterval;
+            }
         }
 
-        UpdateBounds();
+        // Advance projectiles and purge dead, expired, or off-bounds ones.
+        // This runs regardless of whether the spirit is alive so its
+        // projectiles don't vanish mid-flight when it dies.
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            var projectile = _projectiles[i];
+            projectile.Update(dt);
+
+            if (!projectile.IsAlive || IsExpiredOrOutOfBounds(projectile))
+            {
+                _projectiles.RemoveAt(i);
+            }
+        }
+    }
+
+    private void FireVolley()
+    {
+        // Spawn from the spirit's centre so the volley looks centred on it.
+        Vector2 origin = new Vector2(Position.X, Position.Y - Tuning.SpiritHeight / 2f);
+
+        _projectiles.Add(new Projectile(origin, new Vector2(0f, -Tuning.ProjectileSpeed)));   // up
+        _projectiles.Add(new Projectile(origin, new Vector2(0f, Tuning.ProjectileSpeed)));    // down
+        _projectiles.Add(new Projectile(origin, new Vector2(-Tuning.ProjectileSpeed, 0f)));  // left
+        _projectiles.Add(new Projectile(origin, new Vector2(Tuning.ProjectileSpeed, 0f)));   // right
+    }
+
+    private static bool IsExpiredOrOutOfBounds(Projectile projectile)
+    {
+        // Remove once past its lifetime or once its centre leaves the level bounds.
+        return projectile.Age > Tuning.ProjectileLifetime
+            || projectile.Position.X < Tuning.LevelBounds.Left
+            || projectile.Position.X > Tuning.LevelBounds.Right
+            || projectile.Position.Y < Tuning.LevelBounds.Top
+            || projectile.Position.Y > Tuning.LevelBounds.Bottom;
     }
 
     private void UpdateBounds()
