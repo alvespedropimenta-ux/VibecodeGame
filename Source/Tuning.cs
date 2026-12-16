@@ -39,6 +39,21 @@ public static class Tuning
     // Level bounds in world coordinates (Y points down). FloorY is the bottom edge.
     public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400, 440);
 
+    // Heart-drop tuning.
+    public const float HeartDropChance = 0.4f;   // 40% chance per enemy death
+    public const int HeartWidth = 10;            // pixels
+    public const int HeartHeight = 10;           // pixels
+
+    // Spike hazard tuning.
+    public const int SpikeWidth = 32;   // pixels
+    public const int SpikeHeight = 16;  // pixels
+    public static readonly Vector2[] SpikePositions =
+    {
+        new Vector2(400f, Tuning.FloorY - SpikeHeight),
+        new Vector2(600f, Tuning.FloorY - SpikeHeight),
+        new Vector2(800f, Tuning.FloorY - SpikeHeight),
+    };
+
     // Sword attack tuning.
     public const float AttackRange = 48f;       // pixels
     public const float AttackActiveTime = 0.12f; // seconds
@@ -46,4 +61,27 @@ public static class Tuning
     public const int AttackHeight = 48;         // pixels, matches player height
 
     public const int GuardHealth = 3;           // hit points per guard
+
+    // Stationary spirit tuning (spirits do not move; one hit kills them).
+    public const int SpiritHealth = 1;          // hit points per spirit
+    public const int SpiritWidth = 32;          // pixels
+    public const int SpiritHeight = 48;         // pixels
+    public static readonly Vector2[] SpiritPositions =
+    {
+        new Vector2(400f, 320f),  // above platform 1
+        new Vector2(640f, 320f),  // above platform 2
+        new Vector2(880f, 340f),  // right of platform 3
+    };
+
+    // Spirit projectile tuning (four-direction volley attack).
+    public const float ProjectileSpeed = 180f;        // pixels per second
+    public const float ProjectileVolleyInterval = 2f; // seconds between volleys
+    public const float ProjectileLifetime = 5f;       // seconds before removal
+    public const int ProjectileWidth = 8;             // pixels
+    public const int ProjectileHeight = 8;            // pixels
+
+    // Chest tuning (interactive Eden Boots chest).
+    public const int ChestWidth = 32;               // pixels
+    public const int ChestHeight = 32;              // pixels
+    public const int ChestInteractionRange = 64;    // pixels (player center to chest center)
 }

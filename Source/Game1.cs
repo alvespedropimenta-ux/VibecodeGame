@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,6 +14,10 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Player _player;
     private Platform[] _platforms;
     private Guard _guard;
+    private readonly List<Spirit> _spirits = new(); // stationary spirits in the sky
+    private readonly List<Heart> _hearts = new(); // dropped hearts awaiting collection
+    private Spike[] _spikes; // static spike hazards
+    private Chest _chest; // interactive Eden Boots chest
     private Camera2D _camera;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
@@ -43,6 +48,19 @@ public class Game1 : Microsoft.Xna.Framework.Game
             (int)Tuning.FloorY,
             (int)(Tuning.PlatformPositions[2].X - Tuning.PlatformPositions[0].X),
             Tuning.PlatformHeight));
+
+        // Stationary spirits fixed in the sky above the platforms.
+        foreach (var position in Tuning.SpiritPositions)
+        {
+            _spirits.Add(new Spirit(position));
+        }
+
+        // Eden Boots chest, reachable above platform 1.
+        _chest = new Chest(new Vector2(400f, 300f));
+
+        _spikes = Tuning.SpikePositions
+            .Select(p => new Spike(p))
+            .ToArray();
     }
 
     protected override void Initialize()
@@ -105,20 +123,44 @@ public class Game1 : Microsoft.Xna.Framework.Game
         {
             _player.Attack();
         }
+
+        // Interact with the chest with E (tap, not hold).
+        bool eJustPressed = keyboard.IsKeyDown(Keys.E) && !_previousKeyboard.IsKeyDown(Keys.E);
+        if (eJustPressed)
+        {
+            var playerCenter = new Vector2(
+                _player.Position.X + Player.Width / 2f,
+                _player.Position.Y + Player.Height / 2f);
+            if (_chest.CanInteract(playerCenter))
+            {
+                _chest.Open();
+                _player.HasEdenBoots = true;
+            }
+        }
         _previousKeyboard = keyboard;
 
         _player.Update(dt, _platforms);
 
-        // Start of a new swing: each guard can be hit once during this swing.
+        // Start of a new swing: each guard and spirit can be hit once during this swing.
         if (_player.IsAttacking && !_wasAttacking)
         {
             _guard.ClearSwingDamage();
+            foreach (var spirit in _spirits)
+            {
+                spirit.ClearSwingDamage();
+            }
         }
         _wasAttacking = _player.IsAttacking;
 
         if (_guard.IsAlive)
         {
             _guard.Update(dt, new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height));
+        }
+
+        // Spirits never move; dead ones are removed from gameplay.
+        foreach (var spirit in _spirits)
+        {
+            spirit.Update(dt);
         }
 
         // Guard contact hurts Pip (invulnerability throttles repeated hits).
@@ -132,11 +174,83 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.TakeHit();
         }
 
+        // Spirit projectiles damage Pip on contact (invulnerability throttles
+        // repeated hits); each projectile is consumed on first contact.
+        foreach (var spirit in _spirits)
+        {
+            foreach (var projectile in spirit.Projectiles)
+            {
+                if (projectile.IsAlive && pipBounds.Intersects(projectile.Bounds))
+                {
+                    _player.TakeHit();
+                    projectile.IsAlive = false;
+                }
+            }
+        }
+
         // Sword hit vs guard: geometric detection only, independent of enemy
         // health. No health modification here beyond what TakeHit does.
         if (_guard.IsAlive && _player.IsAttacking && _player.AttackBounds.Intersects(_guard.Bounds))
         {
             _guard.TakeHit();
+        }
+
+        // Sword hit vs each spirit: geometric detection only.
+        foreach (var spirit in _spirits)
+        {
+            if (spirit.IsAlive && _player.IsAttacking && _player.AttackBounds.Intersects(spirit.Bounds))
+            {
+                spirit.TakeHit();
+            }
+        }
+
+        // Guard just died: claim any dropped heart exactly once.
+        if (!_guard.IsAlive)
+        {
+            var heart = _guard.ClaimHeart();
+            if (heart != null)
+            {
+                _hearts.Add(heart);
+            }
+        }
+
+        // Spirits just died: claim any dropped hearts exactly once each.
+        foreach (var spirit in _spirits)
+        {
+            if (!spirit.IsAlive)
+            {
+                var heart = spirit.ClaimHeart();
+                if (heart != null)
+                {
+                    _hearts.Add(heart);
+                }
+            }
+        }
+
+        // Hearts: collect on player contact. Heals only if not at full health,
+        // so a heart touched at full health remains available for later.
+        for (int i = _hearts.Count - 1; i >= 0; i--)
+        {
+            var heart = _hearts[i];
+            if (heart.IsCollected)
+            {
+                _hearts.RemoveAt(i);
+                continue;
+            }
+            if (pipBounds.Intersects(heart.Bounds) && _player.Heal())
+            {
+                heart.Collect();
+                _hearts.RemoveAt(i);
+            }
+        }
+
+        // Spike hazards: contact damages Pip (invulnerability throttles repeated hits).
+        foreach (var spike in _spikes)
+        {
+            if (pipBounds.Intersects(spike.Bounds))
+            {
+                _player.TakeHit();
+            }
         }
 
         // Camera follows the player centre.
@@ -171,6 +285,56 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 _pixel,
                 _guard.Bounds,
                 Color.Teal);
+        }
+
+        // Spirits (world entities, transformed by the camera).
+        foreach (var spirit in _spirits)
+        {
+            if (spirit.IsAlive)
+            {
+                _spriteBatch.Draw(
+                    _pixel,
+                    spirit.Bounds,
+                    Color.Violet);
+            }
+
+            // Spirit projectiles (world entities, transformed by the camera).
+            foreach (var projectile in spirit.Projectiles)
+            {
+                if (projectile.IsAlive)
+                {
+                    _spriteBatch.Draw(
+                        _pixel,
+                        projectile.Bounds,
+                        Color.Yellow);
+                }
+            }
+        }
+
+        // Chest (world entity, transformed by the camera). Gold when opened.
+        _spriteBatch.Draw(
+            _pixel,
+            _chest.Bounds,
+            _chest.IsOpened ? Color.Gold : Color.SaddleBrown);
+
+        // Dropped hearts (world entities, transformed by the camera).
+        foreach (var heart in _hearts)
+        {
+            if (!heart.IsCollected)
+            {
+                _spriteBatch.Draw(
+                    _pixel,
+                    heart.Bounds,
+                    Color.Red);
+            }
+        }
+        // Spike hazards (world entities, transformed by the camera).
+        foreach (var spike in _spikes)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                spike.Bounds,
+                Color.DarkRed);
         }
         _spriteBatch.Draw(
             _pixel,

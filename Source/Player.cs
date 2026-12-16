@@ -28,9 +28,30 @@ public class Player
     /// <summary>World-space sword hitbox; Rectangle.Empty when not attacking.</summary>
     public Rectangle AttackBounds { get; private set; }
 
+    /// <summary>True when the player has unlocked the Eden Boots double-jump ability.</summary>
+    public bool HasEdenBoots
+    {
+        get => _hasEdenBoots;
+        set
+        {
+            _hasEdenBoots = value;
+            // Grant the extra jump immediately when on the ground; when
+            // airborne it takes effect after the next landing.
+            if (IsGrounded)
+            {
+                _jumpsRemaining = MaxJumps;
+            }
+        }
+    }
+
     private float _invulnerableTimer;
     private float _attackTimer;      // seconds remaining in the active window
     private float _attackCooldownTimer; // seconds remaining before the next attack
+    private bool _hasEdenBoots;
+    private int _jumpsRemaining;
+
+    /// <summary>Maximum jumps available: 2 with Eden Boots, otherwise 1.</summary>
+    private int MaxJumps => HasEdenBoots ? 2 : 1;
 
     public Player()
     {
@@ -39,16 +60,22 @@ public class Player
         Velocity = Vector2.Zero;
         IsGrounded = true;
         Health = Tuning.MaxHealth;
+        _jumpsRemaining = MaxJumps;
     }
 
-    /// <summary>Jump only when on the ground.</summary>
+    /// <summary>
+    /// Jump while jumps remain. Uses the existing jump force; normal ground
+    /// jump and (when unlocked) one additional airborne jump. Does not change
+    /// normal jump physics.
+    /// </summary>
     public void Jump()
     {
-        if (!IsGrounded)
+        if (_jumpsRemaining <= 0)
         {
             return;
         }
 
+        _jumpsRemaining--;
         Velocity.Y = -Tuning.JumpSpeed;
         IsGrounded = false;
     }
@@ -71,6 +98,22 @@ public class Player
 
         _invulnerableTimer = Tuning.InvulnerableTime;
         IsInvulnerable = true;
+    }
+
+    /// <summary>
+    /// Restore one health point, capped at Tuning.MaxHealth. Returns true if
+    /// health actually increased; false when already at full health. A heart
+    /// touched at full health therefore remains available.
+    /// </summary>
+    public bool Heal()
+    {
+        if (Health >= Tuning.MaxHealth)
+        {
+            return false;
+        }
+
+        Health++;
+        return true;
     }
 
     /// <summary>
@@ -179,6 +222,7 @@ public class Player
             Position.Y = Tuning.FloorY - Height;
             Velocity.Y = 0f;
             IsGrounded = true;
+            _jumpsRemaining = MaxJumps;
             return;
         }
 
@@ -194,6 +238,7 @@ public class Player
                 Position.Y = platform.Top - Height;
                 Velocity.Y = 0f;
                 IsGrounded = true;
+                _jumpsRemaining = MaxJumps;
                 break;
             }
         }
