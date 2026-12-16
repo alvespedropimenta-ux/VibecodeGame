@@ -216,14 +216,24 @@ public class Player
         Velocity.Y += Tuning.Gravity * dt;
         Position.Y += (previousVelocityY + Velocity.Y) * 0.5f * dt;
 
-        // Floor: the bottom of the player rests on Tuning.FloorY.
-        if (Position.Y + Height >= Tuning.FloorY)
+        // Ground segments: land on top of any segment when falling onto it. Real gaps
+        // between segments let Pip fall through. Uses the same landing rule as the
+        // one-way platforms: falling, feet were above the segment top last frame, and
+        // the feet have now reached the segment top while overlapping it horizontally.
+        foreach (var segment in Tuning.GroundSegments)
         {
-            Position.Y = Tuning.FloorY - Height;
-            Velocity.Y = 0f;
-            IsGrounded = true;
-            _jumpsRemaining = MaxJumps;
-            return;
+            if (Velocity.Y > 0f
+                && previousPosition.Y + Height <= segment.Top
+                && Position.X < segment.Right
+                && Position.X + Width > segment.Left
+                && Position.Y + Height >= segment.Top)
+            {
+                Position.Y = segment.Top - Height;
+                Velocity.Y = 0f;
+                IsGrounded = true;
+                _jumpsRemaining = MaxJumps;
+                return;
+            }
         }
 
         IsGrounded = false;
@@ -241,6 +251,27 @@ public class Player
                 _jumpsRemaining = MaxJumps;
                 break;
             }
+        }
+
+        // Death layer (invisible kill plane): falling below all ground segments and
+        // platforms kills Pip immediately and respawns him at the start position.
+        if (Position.Y + Height > Tuning.DeathLayerY)
+        {
+            Position = StartPosition;
+            Velocity = Vector2.Zero;
+            IsGrounded = true;
+            _jumpsRemaining = MaxJumps;
+            return;
+        }
+
+        // Keep Pip inside the level bounds: clamp X to the level width and bonk the top.
+        Position.X = MathHelper.Clamp(Position.X, Tuning.LevelBounds.Left,
+            Tuning.LevelBounds.Right - Width);
+
+        if (Position.Y < Tuning.LevelBounds.Top)
+        {
+            Position.Y = Tuning.LevelBounds.Top;
+            Velocity.Y = 0f;
         }
     }
 

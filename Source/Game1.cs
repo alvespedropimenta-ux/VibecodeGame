@@ -279,6 +279,15 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 platform.Bounds,
                 Color.Green);
         }
+
+        // Ground segments: the walkable floor, drawn green.
+        foreach (var segment in Tuning.GroundSegments)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                segment,
+                Color.Green);
+        }
         if (_guard.IsAlive)
         {
             _spriteBatch.Draw(

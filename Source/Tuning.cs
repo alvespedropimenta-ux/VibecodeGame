@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.Linq;
 
 namespace LanternHollow;
 
@@ -30,14 +31,36 @@ public static class Tuning
         new Vector2(740f, 360f),
     };
 
+    // Ground is a solid floor (drawn green) and is intentionally thicker than the
+    // one-way platforms above it.
+    public const int GroundHeight = 32;   // pixels, thicker than PlatformHeight
+
+    // Independent ground segments that form the walkable floor. Each segment is a solid
+    // rectangle Pip can land on and walk across; real gaps between segments let Pip fall
+    // through. They are drawn green. Segment 2 sits lower than the default floor height.
+    public static readonly Rectangle[] GroundSegments =
+    {
+        new Rectangle(0, 440, 600, GroundHeight),     // default-height ground where Pip starts
+        new Rectangle(700, 440, 700, GroundHeight),
+        new Rectangle(1500, 488, 900, GroundHeight),  // lower segment, 48 px below the default floor
+    };
+
+    // Level bounds in world coordinates (Y points down). Contains all ground segments
+    // (including the lower segment) plus a small margin below the lowest ground.
+    public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400,
+        GroundSegments.Max(s => s.Bottom) + 32);
+
+    // Death layer (invisible kill plane), spanning the full level width. Pip dies and
+    // respawns at StartPosition when crossing it. It sits well below all ground segments
+    // and platforms (lowest bottom is 520) and below the max jump peak (~344), so it
+    // does not interfere with normal gameplay.
+    public const float DeathLayerY = 650f;
+
     // Camera tuning.
     public const float CameraFollowSpeed = 5f;        // per second, smooth follow rate
     public const float CameraHorizontalAimX = 0.4f;   // target sits at 40% of screen width
     public const float CameraVerticalAimY = 0.5f;     // target centred vertically on screen
     public const float CameraVerticalDeadZone = 40f;  // pixels of vertical slack
-
-    // Level bounds in world coordinates (Y points down). FloorY is the bottom edge.
-    public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400, 440);
 
     // Heart-drop tuning.
     public const float HeartDropChance = 0.4f;   // 40% chance per enemy death
