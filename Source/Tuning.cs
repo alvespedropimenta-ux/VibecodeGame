@@ -26,9 +26,15 @@ public static class Tuning
     public const int PlatformHeight = 16;   // pixels
     public static readonly Vector2[] PlatformPositions =
     {
-        new Vector2(300f, 360f),
-        new Vector2(520f, 290f),
-        new Vector2(740f, 360f),
+        new Vector2(300f, 360f),  // P1: first elevated platform, 80 px above start ground
+        new Vector2(470f, 290f),  // P2: up 70 px
+        new Vector2(660f, 330f),  // P3: down 40 px
+        new Vector2(820f, 270f),  // P4: up 60 px
+        new Vector2(1000f, 340f), // P5: down 70 px; platform guard
+        new Vector2(1200f, 260f), // P6: up 80 px
+        new Vector2(1280f, 340f), // P7: down 80 px; safe landing between jumps
+        new Vector2(1452f, 280f), // P8: up 60 px; platform guard + spike
+        new Vector2(1700f, 360f), // P9: down 80 px; drop to lower ground
     };
 
     // Ground is a solid floor (drawn green) and is intentionally thicker than the
@@ -43,6 +49,15 @@ public static class Tuning
         new Rectangle(0, 440, 600, GroundHeight),     // default-height ground where Pip starts
         new Rectangle(700, 440, 700, GroundHeight),
         new Rectangle(1500, 488, 900, GroundHeight),  // lower segment, 48 px below the default floor
+    };
+
+    // Patrol areas for guards. Guards stand with their feet on walkArea.Top, so a
+    // walkArea placed on a platform puts a guard on top of that platform.
+    public static readonly Rectangle[] GuardWalkAreas =
+    {
+        new Rectangle(800, 440, 500, 16),   // ground guard on segment 1
+        new Rectangle(1000, 340, 128, 16),  // platform guard on P5
+        new Rectangle(1452, 280, 128, 16),  // platform guard on P8
     };
 
     // Level bounds in world coordinates (Y points down). Contains all ground segments
@@ -72,9 +87,11 @@ public static class Tuning
     public const int SpikeHeight = 16;  // pixels
     public static readonly Vector2[] SpikePositions =
     {
-        new Vector2(400f, Tuning.FloorY - SpikeHeight),
-        new Vector2(600f, Tuning.FloorY - SpikeHeight),
-        new Vector2(800f, Tuning.FloorY - SpikeHeight),
+        new Vector2(150f, Tuning.FloorY - SpikeHeight),        // on ground segment 0
+        new Vector2(560f, 290f - SpikeHeight),                // on platform P2
+        new Vector2(1100f, Tuning.FloorY - SpikeHeight),       // on ground segment 1
+        new Vector2(1500f, 280f - SpikeHeight),                // on platform P8
+        new Vector2(2000f, 488f - SpikeHeight),                // on ground segment 2 (lower)
     };
 
     // Sword attack tuning.
