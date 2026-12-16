@@ -35,6 +35,9 @@ public static class Tuning
         new Vector2(1280f, 340f), // P7: down 80 px; safe landing between jumps
         new Vector2(1452f, 280f), // P8: up 60 px; platform guard + spike
         new Vector2(1700f, 360f), // P9: down 80 px; drop to lower ground
+        new Vector2(1880f, 400f), // SP1: spirit platform, 88 px above segment 2
+        new Vector2(2050f, 320f), // SP2: up 80 px
+        new Vector2(2200f, 400f), // SP3: down 80 px
     };
 
     // Ground is a solid floor (drawn green) and is intentionally thicker than the
@@ -58,10 +61,13 @@ public static class Tuning
         new Rectangle(800, 440, 500, 16),   // ground guard on segment 1
         new Rectangle(1000, 340, 128, 16),  // platform guard on P5
         new Rectangle(1452, 280, 128, 16),  // platform guard on P8
+        new Rectangle(2050, 488, 318, 16),  // ground guard on segment 2 under the spirit platforms
     };
 
-    // Level bounds in world coordinates (Y points down). Contains all ground segments
-    // (including the lower segment) plus a small margin below the lowest ground.
+    // Level bounds in world coordinates (Y points down). Kept at 2400 wide so the
+    // camera right boundary (asserted by CameraTests) stays stable; every
+    // spirit-section platform sits inside this bound so Pip can reach them without
+    // Eden Boots.
     public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400,
         GroundSegments.Max(s => s.Bottom) + 32);
 
@@ -111,6 +117,17 @@ public static class Tuning
         new Vector2(400f, 320f),  // above platform 1
         new Vector2(640f, 320f),  // above platform 2
         new Vector2(880f, 340f),  // right of platform 3
+    };
+
+    // Spirit-section positions: spirits floating above the spirit-section platforms.
+    // Each sits 80 px above its platform's top edge so the platform remains a safe
+    // landing zone below the spirit's down-projectile volley, and each spirit is
+    // reachable by jumping up from its platform and attacking at the jump peak.
+    public static readonly Vector2[] SpiritSectionPositions =
+    {
+        new Vector2(1944f, 320f), // above SP1 (1880-2008, top 400)
+        new Vector2(2114f, 240f), // above SP2 (2050-2178, top 320)
+        new Vector2(2264f, 320f), // above SP3 (2200-2328, top 400)
     };
 
     // Spirit projectile tuning (four-direction volley attack).

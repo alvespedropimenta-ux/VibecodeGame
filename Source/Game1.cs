@@ -54,6 +54,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _spikes = Tuning.SpikePositions
             .Select(p => new Spike(p))
             .ToArray();
+
+        // Spirits introduce four-direction projectile volleys. Positioned above
+        // the spirit-section platforms so each platform stays a safe landing.
+        foreach (var position in Tuning.SpiritSectionPositions)
+        {
+            _spirits.Add(new Spirit(position));
+        }
     }
 
     protected override void Initialize()
