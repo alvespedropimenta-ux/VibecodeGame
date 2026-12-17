@@ -39,6 +39,10 @@ public static class Tuning
         new Vector2(2050f, 320f), // SP2: up 80 px
         new Vector2(2200f, 400f), // SP3: down 80 px
         new Vector2(2900f, 440f), // P10: double-jump landing platform, 48 px above segment 4
+        new Vector2(3520f, 360f), // P11: elevated platform, single-jump reachable from segment 5
+        new Vector2(3680f, 300f), // P12: elevated platform, single-jump reachable from P11; platform guard
+        new Vector2(4000f, 360f), // P13: elevated platform, requires double jump from P12 (192 px gap)
+        new Vector2(4160f, 280f), // P14: elevated platform, single-jump reachable from P13; spirit above
     };
 
     // Ground is a solid floor (drawn green) and is intentionally thicker than the
@@ -55,6 +59,8 @@ public static class Tuning
         new Rectangle(1500, 488, 900, GroundHeight),  // lower segment, 48 px below the default floor
         new Rectangle(2400, 488, 320, GroundHeight),  // segment 3: lower ground extending right to the Eden Boots chest
         new Rectangle(2900, 488, 368, GroundHeight),  // segment 4: ground under/after the landing platform
+        new Rectangle(3400, 440, 400, GroundHeight),  // segment 5: default-height ground after segment 4
+        new Rectangle(3920, 488, 400, GroundHeight),  // segment 6: lower ground after the platform sequence (covers P14)
     };
 
     // Patrol areas for guards. Guards stand with their feet on walkArea.Top, so a
@@ -66,6 +72,8 @@ public static class Tuning
         new Rectangle(1452, 280, 128, 16),  // platform guard on P8
         new Rectangle(2050, 488, 318, 16),  // ground guard on segment 2 under the spirit platforms
         new Rectangle(3100, 488, 120, 16),  // ground guard on segment 4 after the landing platform
+        new Rectangle(3680, 300, 128, 16),  // platform guard on P12
+        new Rectangle(4000, 488, 160, 16),  // ground guard on segment 6
     };
 
     // Level bounds in world coordinates (Y points down). Width is 9000 so the
@@ -102,6 +110,8 @@ public static class Tuning
         new Vector2(1500f, 280f - SpikeHeight),                // on platform P8
         new Vector2(2000f, 488f - SpikeHeight),                // on ground segment 2 (lower)
         new Vector2(2656f, 488f - SpikeHeight),        // spike on segment 3 just before the double-jump gap
+        new Vector2(3650f, 440f - SpikeHeight),        // spike on segment 5 between P11 and P12 approach
+        new Vector2(4050f, 488f - SpikeHeight),        // spike on segment 6 under P13/P14
     };
 
     // Sword attack tuning.
@@ -132,6 +142,7 @@ public static class Tuning
         new Vector2(1944f, 320f), // above SP1 (1880-2008, top 400)
         new Vector2(2114f, 240f), // above SP2 (2050-2178, top 320)
         new Vector2(2264f, 320f), // above SP3 (2200-2328, top 400)
+        new Vector2(4224f, 200f), // above P14 (4160-4288, top 280); one stationary spirit to dodge and attack
     };
 
     // Spirit projectile tuning (four-direction volley attack).
