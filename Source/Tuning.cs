@@ -126,6 +126,7 @@ public static class Tuning
     public const int SpiritHealth = 1;          // hit points per spirit
     public const int SpiritWidth = 32;          // pixels
     public const int SpiritHeight = 48;         // pixels
+    public const float SpiritAwakeRange = 300f;   // pixels; spirits start shooting once the player is this close
     public static readonly Vector2[] SpiritPositions =
     {
         new Vector2(400f, 320f),  // above platform 1

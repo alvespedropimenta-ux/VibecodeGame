@@ -19,6 +19,9 @@ public class Player
     public bool IsInvulnerable { get; private set; }
     public Vector2 StartPosition { get; }
 
+    /// <summary>Respawn position: starts at StartPosition, moved to the chest when it is opened.</summary>
+    public Vector2 Checkpoint { get; set; }
+
     /// <summary>Current facing direction: 1 = right, -1 = left.</summary>
     public int Facing { get; private set; } = 1;
 
@@ -57,6 +60,7 @@ public class Player
     {
         StartPosition = new Vector2(0f, Tuning.FloorY - Height);
         Position = StartPosition;
+        Checkpoint = StartPosition;
         Velocity = Vector2.Zero;
         IsGrounded = true;
         Health = Tuning.MaxHealth;
@@ -92,7 +96,8 @@ public class Player
 
         if (Health <= 0)
         {
-            Position = StartPosition;
+            Position = Checkpoint;
+        Checkpoint = StartPosition;
             Health = Tuning.MaxHealth;
         }
 
@@ -257,7 +262,8 @@ public class Player
         // platforms kills Pip immediately and respawns him at the start position.
         if (Position.Y + Height > Tuning.DeathLayerY)
         {
-            Position = StartPosition;
+            Position = Checkpoint;
+        Checkpoint = StartPosition;
             Velocity = Vector2.Zero;
             IsGrounded = true;
             _jumpsRemaining = MaxJumps;

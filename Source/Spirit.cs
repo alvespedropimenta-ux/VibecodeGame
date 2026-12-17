@@ -32,6 +32,8 @@ public class Spirit
 
     private readonly List<Projectile> _projectiles = new();
     private float _volleyTimer; // seconds until the next four-direction volley
+    private bool _hasPlayerBeenNear; // true once the player has come near enough to wake the spirit
+    public Vector2 PlayerPosition { get; set; } = new Vector2(float.MaxValue, float.MaxValue); // set by Game1 before Update; defaults to far away so the spirit stays dormant
 
     public Spirit(Vector2 position, Func<double> rollOverride = null)
     {
@@ -101,8 +103,30 @@ public class Spirit
     /// </summary>
     public void Update(float dt)
     {
-        // Volley firing only while the spirit is alive.
-        if (IsAlive)
+        // Wake up when the player comes near (only while alive). If the
+        // caller has not set PlayerPosition (still at the default sentinel),
+        // preserve the original behaviour: always treat the player as near.
+        bool playerNear;
+        var sentinel = new Vector2(float.MaxValue, float.MaxValue);
+        if (PlayerPosition == sentinel)
+        {
+            playerNear = true;
+        }
+        else
+        {
+            if (!_hasPlayerBeenNear)
+            {
+                var delta = PlayerPosition - Position;
+                if (delta.LengthSquared() < Tuning.SpiritAwakeRange * Tuning.SpiritAwakeRange)
+                {
+                    _hasPlayerBeenNear = true;
+                }
+            }
+            playerNear = _hasPlayerBeenNear;
+        }
+
+        // Volley firing only while the spirit is alive and awake.
+        if (IsAlive && playerNear)
         {
             UpdateBounds();
 

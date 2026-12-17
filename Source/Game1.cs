@@ -118,9 +118,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.Jump();
         }
 
-        // Attack with J (tap, not hold). One attack per key press.
-        bool jJustPressed = keyboard.IsKeyDown(Keys.J) && !_previousKeyboard.IsKeyDown(Keys.J);
-        if (jJustPressed)
+        // Attack with Z (tap, not hold). One attack per key press.
+        bool zJustPressed = keyboard.IsKeyDown(Keys.Z) && !_previousKeyboard.IsKeyDown(Keys.Z);
+        if (zJustPressed)
         {
             _player.Attack();
         }
@@ -150,7 +150,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
             {
                 guard.ClearSwingDamage();
             }
-            foreach (var spirit in _spirits)
+    
+        foreach (var spirit in _spirits)
             {
                 spirit.ClearSwingDamage();
             }
@@ -166,8 +167,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
 
         // Spirits never move; dead ones are removed from gameplay.
+        var pipFeet = new Vector2(_player.Position.X + Player.Width / 2f, _player.Position.Y + Player.Height);
+
         foreach (var spirit in _spirits)
         {
+            spirit.PlayerPosition = pipFeet;
             spirit.Update(dt);
         }
 
@@ -187,6 +191,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // Spirit projectiles damage Pip on contact (invulnerability throttles
         // repeated hits); each projectile is consumed on first contact.
+
         foreach (var spirit in _spirits)
         {
             foreach (var projectile in spirit.Projectiles)
@@ -210,6 +215,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
 
         // Sword hit vs each spirit: geometric detection only.
+
         foreach (var spirit in _spirits)
         {
             if (spirit.IsAlive && _player.IsAttacking && _player.AttackBounds.Intersects(spirit.Bounds))
@@ -232,6 +238,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
 
         // Spirits just died: claim any dropped hearts exactly once each.
+
         foreach (var spirit in _spirits)
         {
             if (!spirit.IsAlive)
@@ -317,6 +324,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
 
         // Spirits (world entities, transformed by the camera).
+
         foreach (var spirit in _spirits)
         {
             if (spirit.IsAlive)
