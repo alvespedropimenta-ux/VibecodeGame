@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
@@ -20,8 +21,17 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Chest _chest; // interactive Eden Boots chest (unlocks the Eden Boots double-jump ability)
     private Camera2D _camera;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
+    private Texture2D _background; // parallax scrolling background
+    private Texture2D _groundSegment; // ground segment and platform texture
+    private Texture2D _mainCharacter; // player texture
+    private Texture2D _guard; // guard texture
+    private Texture2D _spirit; // spirit texture
     private KeyboardState _previousKeyboard;
     private bool _wasAttacking; // tracks the start of a new sword swing
+
+    // How far the background drifts per pixel of camera movement (0 = fixed,
+    // 1 = moves exactly with the camera). Slight drift gives a depth parallax.
+    private const float BackgroundParallax = 0.2f;
 
     public Game1()
     {
@@ -85,7 +95,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
 
-        // TODO: use this.Content to load your game content here
+        _background = this.Content.Load<Texture2D>("Background");
+        _groundSegment = this.Content.Load<Texture2D>("GroundSegment");
+        _mainCharacter = this.Content.Load<Texture2D>("MainCharacter");
+        _guard = this.Content.Load<Texture2D>("Guard");
+        _spirit = this.Content.Load<Texture2D>("Spirit");
     }
 
     protected override void Update(GameTime gameTime)
@@ -294,45 +308,73 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // Draw Pip as a 32 by 48 rectangle; half transparent while invulnerable.
         Color pipColor = _player.IsInvulnerable ? Color.Orange * 0.5f : Color.Orange;
 
+        // Parallax background in screen coordinates (not affected by the camera).
+        // As the player moves right, the camera moves right and the background
+        // drifts slightly in the opposite direction, giving a sense of depth.
+        var viewportWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
+        var viewportHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
+        var parallaxOffset = -_camera.Position * BackgroundParallax;
+        var bgScale = MathF.Max(
+            (float)viewportWidth / _background.Width,
+            (float)viewportHeight / _background.Height);
+        var bgDrawSize = new Vector2(_background.Width * bgScale, _background.Height * bgScale) * 1.5f;
+        var bgDrawPos = parallaxOffset - bgDrawSize * 0.25f;
+        _spriteBatch.Begin();
+        _spriteBatch.Draw(
+            _background,
+            new Rectangle(
+                (int)bgDrawPos.X,
+                (int)bgDrawPos.Y,
+                (int)bgDrawSize.X,
+                (int)bgDrawSize.Y),
+            Color.White);
+        _spriteBatch.End();
+
         // World entities in world coordinates, transformed by the camera.
         _spriteBatch.Begin(transformMatrix: _camera.GetViewMatrix());
         foreach (var platform in _platforms)
         {
             _spriteBatch.Draw(
-                _pixel,
+                _groundSegment,
                 platform.Bounds,
-                Color.Green);
+                Color.White);
         }
 
-        // Ground segments: the walkable floor, drawn green.
+        // Ground segments: the walkable floor.
         foreach (var segment in Tuning.GroundSegments)
         {
             _spriteBatch.Draw(
-                _pixel,
+                _groundSegment,
                 segment,
-                Color.Green);
+                Color.White);
         }
         foreach (var guard in _guards)
         {
-            if (guard.IsAlive)
+            if (!guard.IsAlive)
             {
-                _spriteBatch.Draw(
-                    _pixel,
-                    guard.Bounds,
-                    Color.Teal);
+                continue;
             }
+            var guardEffect = guard.Facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            _spriteBatch.Draw(
+                _guard,
+                guard.Bounds,
+                null,
+                Color.White,
+                0f,
+                Vector2.Zero,
+                guardEffect,
+                0f);
         }
 
         // Spirits (world entities, transformed by the camera).
-
         foreach (var spirit in _spirits)
         {
             if (spirit.IsAlive)
             {
                 _spriteBatch.Draw(
-                    _pixel,
+                    _spirit,
                     spirit.Bounds,
-                    Color.Violet);
+                    Color.White);
             }
 
             // Spirit projectiles (world entities, transformed by the camera).
@@ -376,14 +418,20 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 spike.Bounds,
                 Color.DarkRed);
         }
+        var playerEffect = _player.Facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
         _spriteBatch.Draw(
-            _pixel,
+            _mainCharacter,
             new Rectangle(
                 (int)_player.Position.X,
                 (int)_player.Position.Y,
                 Player.Width,
                 Player.Height),
-            pipColor);
+            null,
+            pipColor,
+            0f,
+            Vector2.Zero,
+            playerEffect,
+            0f);
         _spriteBatch.End();
 
         // HUD in screen coordinates (not affected by the camera).

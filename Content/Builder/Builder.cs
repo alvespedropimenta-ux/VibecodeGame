@@ -10,6 +10,7 @@
 /// </remarks>
 
 using Microsoft.Xna.Framework.Content.Pipeline;
+using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Framework.Content.Pipeline.Builder;
 
 
@@ -44,12 +45,14 @@ public class Builder : ContentBuilder
     {
         var content = new ContentCollection();
 
-        // No content is imported by default.
-        // Define your content collection rules here.
+        // Register each game texture so it can be loaded at runtime via Content.Load<Texture2D>(name).
+        content.Include<WildcardRule>("*.png");
+        content.Include<WildcardRule>("*.jpeg");
+
         //
         //   https://docs.monogame.net/articles/getting_started/content_pipeline/content_builder_project.html?#creating-your-contentcollection
         //
-        // Examples:
+
         //
         // Import all content in the Assets folder using the default importer for their file type.
         // content.Include<WildcardRule>("*");
