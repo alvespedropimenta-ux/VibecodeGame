@@ -135,14 +135,14 @@ public class CameraTests
     public void Clamps_To_Right_Boundary()
     {
         var camera = MakeCamera();
-        // LevelBounds.Right = 2400, viewport = 1280 => maxX = 1120.
-        // ideal X = 2400 - 512 = 1888, clamped to 1120.
-        camera.SetTarget(new Vector2(2400f, 400f));
+        // LevelBounds.Right = 9000, viewport = 1280 => maxX = 7720.
+        // ideal X = 9000 - 512 = 8488, clamped to 7720.
+        camera.SetTarget(new Vector2(9000f, 400f));
         for (int i = 0; i < 100; i++)
         {
             camera.Update(1f / 60f);
         }
-        Assert.Equal(1120f, camera.Position.X);
+        Assert.Equal(7720f, camera.Position.X);
     }
 
     [Fact]

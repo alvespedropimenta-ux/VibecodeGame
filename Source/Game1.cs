@@ -17,9 +17,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private readonly List<Spirit> _spirits = new(); // stationary spirits in the sky
     private readonly List<Heart> _hearts = new(); // dropped hearts awaiting collection
     private Spike[] _spikes; // static spike hazards
-    #pragma warning disable CS0649 // Chest is intentionally not instantiated in this level.
-    private Chest _chest; // interactive Eden Boots chest
-    #pragma warning restore CS0649
+    private Chest _chest; // interactive Eden Boots chest (unlocks the Eden Boots double-jump ability)
     private Camera2D _camera;
     private Texture2D _pixel; // 1 by 1 white texture, used to draw Pip as a rectangle
     private KeyboardState _previousKeyboard;
@@ -45,8 +43,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
             .ToArray();
 
         // Guards patrol their walk areas: one on the ground and two on top of
-        // platforms. The chest and spirits are deliberately not instantiated so
-        // the level can be played with the original single jump only.
+        // platforms. The chest is instantiated below so the Eden Boots double-jump
+        // ability can be unlocked; the spirits introduce projectile volleys later
+        // in the level.
         _guards = Tuning.GuardWalkAreas
             .Select(area => new Guard(area))
             .ToArray();
@@ -54,6 +53,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _spikes = Tuning.SpikePositions
             .Select(p => new Spike(p))
             .ToArray();
+
+        _chest = new Chest(Tuning.ChestPosition);
 
         // Spirits introduce four-direction projectile volleys. Positioned above
         // the spirit-section platforms so each platform stays a safe landing.
@@ -124,9 +125,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.Attack();
         }
 
-        // Interact with the chest with E (tap, not hold). The chest is not
-        // instantiated in this level, so HasEdenBoots stays false and Pip keeps
-        // the original single jump.
+        // Interact with the chest with E (tap, not hold). Opening it unlocks the
+        // Eden Boots double-jump ability so Pip can clear the gap ahead.
         bool eJustPressed = keyboard.IsKeyDown(Keys.E) && !_previousKeyboard.IsKeyDown(Keys.E);
         if (eJustPressed && _chest != null)
         {

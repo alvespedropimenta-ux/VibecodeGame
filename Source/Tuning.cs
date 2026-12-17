@@ -38,6 +38,7 @@ public static class Tuning
         new Vector2(1880f, 400f), // SP1: spirit platform, 88 px above segment 2
         new Vector2(2050f, 320f), // SP2: up 80 px
         new Vector2(2200f, 400f), // SP3: down 80 px
+        new Vector2(2900f, 440f), // P10: double-jump landing platform, 48 px above segment 4
     };
 
     // Ground is a solid floor (drawn green) and is intentionally thicker than the
@@ -52,6 +53,8 @@ public static class Tuning
         new Rectangle(0, 440, 600, GroundHeight),     // default-height ground where Pip starts
         new Rectangle(700, 440, 700, GroundHeight),
         new Rectangle(1500, 488, 900, GroundHeight),  // lower segment, 48 px below the default floor
+        new Rectangle(2400, 488, 320, GroundHeight),  // segment 3: lower ground extending right to the Eden Boots chest
+        new Rectangle(2900, 488, 368, GroundHeight),  // segment 4: ground under/after the landing platform
     };
 
     // Patrol areas for guards. Guards stand with their feet on walkArea.Top, so a
@@ -62,13 +65,13 @@ public static class Tuning
         new Rectangle(1000, 340, 128, 16),  // platform guard on P5
         new Rectangle(1452, 280, 128, 16),  // platform guard on P8
         new Rectangle(2050, 488, 318, 16),  // ground guard on segment 2 under the spirit platforms
+        new Rectangle(3100, 488, 120, 16),  // ground guard on segment 4 after the landing platform
     };
 
-    // Level bounds in world coordinates (Y points down). Kept at 2400 wide so the
-    // camera right boundary (asserted by CameraTests) stays stable; every
-    // spirit-section platform sits inside this bound so Pip can reach them without
-    // Eden Boots.
-    public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 2400,
+    // Level bounds in world coordinates (Y points down). Width is 9000 so the
+    // level can be expanded to the right; every surface sits inside this bound so
+    // Pip can reach them. The camera right boundary clamps to Width - viewport.
+    public static readonly Rectangle LevelBounds = new Rectangle(0, 0, 9000,
         GroundSegments.Max(s => s.Bottom) + 32);
 
     // Death layer (invisible kill plane), spanning the full level width. Pip dies and
@@ -98,6 +101,7 @@ public static class Tuning
         new Vector2(1100f, Tuning.FloorY - SpikeHeight),       // on ground segment 1
         new Vector2(1500f, 280f - SpikeHeight),                // on platform P8
         new Vector2(2000f, 488f - SpikeHeight),                // on ground segment 2 (lower)
+        new Vector2(2656f, 488f - SpikeHeight),        // spike on segment 3 just before the double-jump gap
     };
 
     // Sword attack tuning.
@@ -141,4 +145,8 @@ public static class Tuning
     public const int ChestWidth = 32;               // pixels
     public const int ChestHeight = 32;              // pixels
     public const int ChestInteractionRange = 64;    // pixels (player center to chest center)
+
+    // Chest position: on ground segment 3, a bit further right of the current
+    // enemies. Opening it unlocks the Eden Boots double-jump ability.
+    public static readonly Vector2 ChestPosition = new Vector2(2560f, 456f);
 }
